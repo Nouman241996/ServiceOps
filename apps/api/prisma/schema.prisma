@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  firstName    String   @map("first_name")
+  lastName     String   @map("last_name")
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         String   @default("worker")
+  phone        String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  assignedJobs Job[]           @relation("AssignedWorker")
+  activityLogs JobActivityLog[]
+
+  @@map("users")
+}
+
+model Customer {
+  id          String   @id @default(uuid())
+  companyName String?  @map("company_name")
+  contactName String   @map("contact_name")
+  phone       String
+  email       String?
+  street      String
+  postalCode  String   @map("postal_code")
+  city        String
+  notes       String?
+  isDeleted   Boolean  @default(false) @map("is_deleted")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  jobs     Job[]
+  invoices Invoice[]
+
+  @@map("customers")
+}
+
+model ServiceType {
+  id                       String  @id @default(uuid())
+  name                     String
+  description              String?
+  defaultPrice             Float   @map("default_price")
+  estimatedDurationMinutes Int     @map("estimated_duration_minutes")
+  isActive                 Boolean @default(true) @map("is_active")
+
+  jobs Job[]
+
+  @@map("service_types")
+}
+
+model Job {
+  id                 String   @id @default(uuid())
+  jobNumber          String   @unique @map("job_number")
+  customerId         String   @map("customer_id")
+  assignedWorkerId   String?  @map("assigned_worker_id")
+  serviceTypeId      String   @map("service_type_id")
+  title              String
+  description        String?
+  scheduledDate      DateTime @map("scheduled_date")
+  scheduledStartTime String?  @map("scheduled_start_time")
+  scheduledEndTime   String?  @map("scheduled_end_time")
+  status             String   @default("draft")
+  priority           String   @default("medium")
+  locationStreet     String   @map("location_street")
+  locationPostalCode String   @map("location_postal_code")
+  locationCity       String   @map("location_city")
+  internalNotes      String?  @map("internal_notes")
+  customerNotes      String?  @map("customer_notes")
+  price              Float    @default(0)
+  isInvoiced         Boolean  @default(false) @map("is_invoiced")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  customer       Customer         @relation(fields: [customerId], references: [id])
+  assignedWorker User?            @relation("AssignedWorker", fields: [assignedWorkerId], references: [id])
+  serviceType    ServiceType      @relation(fields: [serviceTypeId], references: [id])
+  activityLogs   JobActivityLog[]
+  invoices       Invoice[]
+  attachments    Attachment[]
+
+  @@index([status])
+  @@index([scheduledDate])
+  @@index([customerId])
+  @@index([assignedWorkerId])
+  @@map("jobs")
+}
+
+model JobActivityLog {
+  id        String   @id @default(uuid())
+  jobId     String   @map("job_id")
+  userId    String   @map("user_id")
+  action    String
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  job  Job  @relation(fields: [jobId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([jobId])
+  @@map("job_activity_logs")
+}
+
+model Invoice {
+  id            String   @id @default(uuid())
+  invoiceNumber String   @unique @map("invoice_number")
+  customerId    String   @map("customer_id")
+  jobId         String   @map("job_id")
+  issueDate     DateTime @map("issue_date")
+  dueDate       DateTime @map("due_date")
+  subtotal      Float
+  taxRate       Float    @default(19) @map("tax_rate")
+  taxAmount     Float    @map("tax_amount")
+  totalAmount   Float    @map("total_amount")
+  status        String   @default("draft")
+  pdfFilename   String?  @map("pdf_filename")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  job      Job      @relation(fields: [jobId], references: [id])
+
+  @@index([customerId])
+  @@index([status])
+  @@map("invoices")
+}
+
+model Attachment {
+  id         String   @id @default(uuid())
+  jobId      String   @map("job_id")
+  filename   String
+  fileUrl    String   @map("file_url")
+  mimeType   String   @map("mime_type")
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  job Job @relation(fields: [jobId], references: [id])
+
+  @@map("attachments")
+}

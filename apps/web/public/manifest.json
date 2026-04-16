@@ -1,0 +1,10 @@
+{
+  "name": "serviceops",
+  "short_name": "ServiceOps",
+  "description": "Service Business Management Platform",
+  "icons": [],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#2563eb",
+  "background_color": "#f9fafb"
+}
